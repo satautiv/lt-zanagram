@@ -5,6 +5,7 @@ import {
   extraDefinition,
   giveUp,
   helpsFor,
+  hintTargetFullyRevealed,
   newGame,
   pickDefinitionWord,
   shownDefinitions,
@@ -179,5 +180,46 @@ describe('definition hint and hint work on one word (#86)', () => {
     const next = useDefinitionHint(p, shown);
     expect(next.definitionsShown).toHaveLength(2);
     expect(next.definitionsShown[1]).not.toBe(shown.hintTarget);
+  });
+});
+
+describe('definition hint and a fully revealed hint target (#96)', () => {
+  // NOKE's 4 tiles are all revealed: the player can already see the word on the board.
+  const revealed = (p: Puzzle) => ({ ...newGame(p), hintTarget: 'NOKE', hintRevealed: 4 });
+
+  it('knows when the hint target is fully revealed', () => {
+    const p = board();
+    expect(hintTargetFullyRevealed(p, newGame(p))).toBe(false);
+    expect(hintTargetFullyRevealed(p, { ...revealed(p), hintRevealed: 3 })).toBe(false);
+    expect(hintTargetFullyRevealed(p, revealed(p))).toBe(true);
+  });
+
+  it('shows another unfound word, not the revealed target', () => {
+    for (let d = 1; d <= 10; d++) {
+      const p = board(`2026-12-${String(d).padStart(2, '0')}`);
+      const state = revealed(p);
+      expect(canUseDefinitionHint(p, state)).toBe(true);
+      const word = useDefinitionHint(p, state).definitionsShown[0];
+      expect(['NAMAS', 'SELA']).toContain(word);
+    }
+  });
+
+  it('still shows a half-revealed target first (#86)', () => {
+    for (let d = 1; d <= 10; d++) {
+      const p = board(`2026-12-${String(d).padStart(2, '0')}`);
+      const state = { ...revealed(p), hintRevealed: 2 };
+      expect(pickDefinitionWord(p, state)).toBe('NOKE');
+    }
+  });
+
+  it('spends no use when the revealed target is the only word left to show', () => {
+    const p = board();
+    let state = submit(p, revealed(p), pathOf(p, 'NAMAS')).state;
+    state = submit(p, state, pathOf(p, 'SELA')).state;
+    expect(state.hintTarget).toBe('NOKE');
+    expect(pickDefinitionWord(p, state)).toBeNull();
+    expect(canUseDefinitionHint(p, state)).toBe(false);
+    expect(useDefinitionHint(p, state)).toBe(state);
+    expect(definitionHintsLeft(p, state)).toBe(2);
   });
 });

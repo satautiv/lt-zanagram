@@ -45,8 +45,15 @@ export function hintsLeft(puzzle: Puzzle, state: GameState): number {
 export function canUseHint(puzzle: Puzzle, state: GameState): boolean {
   if (state.status !== 'playing' || hintsLeft(puzzle, state) === 0) return false;
   if (state.hintTarget === null) return pickHintTarget(puzzle, state) !== null;
+  return (
+    puzzle.words.some((w) => w.word === state.hintTarget) && !hintTargetFullyRevealed(puzzle, state)
+  );
+}
+
+/** The hint target's tiles are all revealed: the word is on the board, waiting to be found (#96). */
+export function hintTargetFullyRevealed(puzzle: Puzzle, state: GameState): boolean {
   const word = puzzle.words.find((w) => w.word === state.hintTarget);
-  return word !== undefined && state.hintRevealed < word.path.length;
+  return word !== undefined && state.hintRevealed >= word.path.length;
 }
 
 /** The hint target is fully revealed and hints are left: the player has to find it first. */
@@ -81,8 +88,7 @@ export function useHint(puzzle: Puzzle, state: GameState): GameState {
     if (target === null) return state;
     return { ...state, hintTarget: target, hintRevealed: 1, hintsUsed: state.hintsUsed + 1 };
   }
-  const word = puzzle.words.find((w) => w.word === state.hintTarget);
-  if (!word || state.hintRevealed >= word.path.length) return state;
+  if (!canUseHint(puzzle, state)) return state;
   return { ...state, hintRevealed: state.hintRevealed + 1, hintsUsed: state.hintsUsed + 1 };
 }
 

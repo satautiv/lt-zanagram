@@ -1,5 +1,5 @@
 import { unfoundWords, type GameState } from './game';
-import { helpsFor, seededChoice } from './hint';
+import { helpsFor, hintTargetFullyRevealed, seededChoice } from './hint';
 import type { Puzzle } from './puzzle';
 
 /** A definition on show while its word is unfound: the text and the word's length, never the word. */
@@ -15,13 +15,14 @@ export function definitionHintsLeft(puzzle: Puzzle, state: GameState): number {
 
 /**
  * The word whose definition the next definition hint shows: an unfound required word not shown
- * yet. The hint target comes first, so a definition never pulls hints away from a half-revealed
- * word (#86); otherwise the word is chosen by a seed of the puzzle id and the uses so far, so
- * every player sees the same one.
+ * yet. A half-revealed hint target comes first, so a definition never pulls hints away from it
+ * (#86); a fully revealed one is left out, as the player can already see it (#96). Otherwise the
+ * word is chosen by a seed of the puzzle id and the uses so far, so every player sees the same one.
  */
 export function pickDefinitionWord(puzzle: Puzzle, state: GameState): string | null {
+  const revealed = hintTargetFullyRevealed(puzzle, state);
   const candidates = unfoundWords(puzzle, state).filter(
-    (w) => !state.definitionsShown.includes(w.word),
+    (w) => !state.definitionsShown.includes(w.word) && !(revealed && w.word === state.hintTarget),
   );
   if (candidates.length === 0) return null;
   if (candidates.some((w) => w.word === state.hintTarget)) return state.hintTarget;
