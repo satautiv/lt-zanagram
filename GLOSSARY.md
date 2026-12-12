@@ -47,10 +47,14 @@ A path the player commits, before it has been judged as a required word, an extr
 _Avoid_: Guess, attempt, answer
 
 **Definition**:
-A short original Lithuanian explanation of a required word, shown after the puzzle ends, during play through a definition hint, and in the found-words list once the word is found. Extra words may have one too, shown only where found extras are listed (results screen, found-words list); helpers (hints, definition hints) never use them.
+A short original Lithuanian explanation of a required word, shown after the puzzle ends, during play through a definition hint, and in the found-words list once the word is found. Extra words may have one too, shown only where found extras are listed (results screen, found-words list); helps never use them.
 _Avoid_: Clue, meaning, description
 
 ## Play
+
+**Help**:
+Either kind of assistance during play: a hint or a definition hint. A player gets half as many of each per puzzle as there are required words, rounded up.
+_Avoid_: Helper, aid, power-up
 
 **Hint**:
 One reveal of the next tile of the hint target; a player gets half as many per puzzle as there are required words, rounded up.

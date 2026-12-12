@@ -1,6 +1,6 @@
 import {
-  allUnfoundDefinitionsShown,
   bridgeKey,
+  definitionHintWait,
   giveUp,
   hintTargetRevealed,
   newGame,
@@ -162,14 +162,15 @@ export class GameController {
 
   /**
    * Shows one more unfound word's definition, if any uses are left (spec §5 Definition hint); says
-   * why when every unfound word's definition is already on show (#95).
+   * why when it has to wait for a word to be found (#95).
    */
   definitionHint(): void {
     if (!this.playing) return;
     const next = useDefinitionHint(this.puzzle, this.state);
     if (next === this.state) {
-      if (allUnfoundDefinitionsShown(this.puzzle, this.state))
-        this.status.flash(t('toolbar.definitionsAllShown'), 'warn');
+      const wait = definitionHintWait(this.puzzle, this.state);
+      if (wait === 'allShown') this.status.flash(t('toolbar.definitionsAllShown'), 'warn');
+      if (wait === 'findRevealed') this.status.flash(t('toolbar.hintFindFirst'), 'warn');
       return;
     }
     this.endFound();

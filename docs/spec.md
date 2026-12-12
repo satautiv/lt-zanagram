@@ -68,7 +68,7 @@ _(decided)_ `extraDefinitions` (#90) is optional: a map from an extra word to it
 - Coverage: the union of all required paths uses every tile and every bridge. No orphan bridges, no orphan tiles.
 - Every required word is in the required-word list; no duplicate words.
 
-**Runtime state:** `found: Set<word>` (required words found), `extras: string[]`, `hintsUsed`, `hintTarget`, `elapsedMs`, `status: playing | solved | gaveUp`.
+**Runtime state:** `found: Set<word>` (required words found), `extras: string[]`, `hintsUsed`, `hintTarget`, `hintRevealed` (tiles of the hint target revealed), `definitionsShown` (words whose definitions definition hints have shown, in order; its length is the uses, #83), `elapsedMs`, `status: playing | solved | gaveUp`.
 
 - Visible tiles = every tile on the path of at least one unfound required word. Visible bridges = every bridge that is a consecutive pair in at least one unfound required path.
 - Recompute visibility after each find; animate tiles and bridges that drop out (fade + shrink, about 300 ms).
@@ -124,13 +124,13 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Game screen, top to bottom**
 
-- Toolbar: menu (☰) left; optional timer next to it; right side: Found words _(decided, #91)_, Rotate, Hint (bulb with a badge showing hints left), Definition hint, and a reserved slot for "Remove ads".
+- Toolbar: menu (☰) left; optional timer next to it; right side: Found words _(decided, #91)_, Rotate, Hint (bulb with a badge showing hints left), Definition hint (book with a badge showing uses left, #83), and a reserved slot for "Remove ads".
 - Status line: "Liko 14 žodžių", the current word while building, or a feedback message.
 - The board.
 
 **Hint** — _(decided)_ half the required words per puzzle, rounded up (#86). The first hint picks a target: a word whose definition is on show (the earliest shown, #86), otherwise the unfound required word with the shortest path whose tiles are all still visible (ties: random, seeded by puzzle id). Each hint reveals one more tile of that word, in order, with a soft amber fill (hint 1 shows the first letter, hint 2 the first two). The target stays until it is found; then the next hint picks a new target. A 4-letter target can be fully revealed by four hints; the next hint waits until that word is found. _(decided, #95)_ The button stays enabled while hints are left: a press then uses nothing and shows "Pirmiausia raskite atskleistą žodį" in the status line (also in its label). It is disabled only with no hints left or once the puzzle is over. Count hints used for the results screen.
 
-**Definition hint** — _(decided)_ as many per puzzle as hints (#83, #86), a book button with a badge of uses left, next to Hint. Each use shows, in a card under the board, the definition and letter count of an unfound required word, never the word ("Apibrėžimas (7 raidės): …"). The word is one not shown yet: the hint target if there is one, so a definition never pulls hints away from a half-revealed word; otherwise chosen with a seed of the puzzle id and the uses so far, so every player sees the same. While its word is unfound, the next hint target is that word (see **Hint**), so both helps work on one word. A card goes when its word is found; the use is not given back. _(decided, #95)_ Once every unfound word's definition is on show, the next use waits until a word is found; the button stays enabled, and a press uses nothing and shows "Visų nerastų žodžių apibrėžimai jau parodyti" in the status line (also in its label). It is disabled only with no uses left or once the puzzle is over. No time penalty. The results screen and the share text count the uses when there were any.
+**Definition hint** — _(decided)_ as many per puzzle as hints (#83, #86), a book button with a badge of uses left, next to Hint. Each use shows, in a card under the board, the definition and letter count of an unfound required word, never the word ("Apibrėžimas (7 raidės): …"). The word is one not shown yet: the hint target if it is not fully revealed yet, so a definition never pulls hints away from a half-revealed word (a fully revealed target is already on the board, so it is skipped, #96); otherwise chosen with a seed of the puzzle id and the uses so far, so every player sees the same. While its word is unfound, the next hint target is that word (see **Hint**), so both helps work on one word. A card goes when its word is found; the use is not given back. _(decided, #95)_ When uses are left but nothing can be shown (every unfound word's definition is on show, or the only one left is a fully revealed hint target), the next use waits until a word is found. The button stays enabled; a press uses nothing and says why in the status line (also in its label): "Visų nerastų žodžių apibrėžimai jau parodyti", or "Pirmiausia raskite atskleistą žodį". It is disabled only with no uses left or once the puzzle is over. No time penalty. The results screen and the share text count the uses when there were any.
 
 **Found words** — _(decided)_ a ticked-list button, first on the right of the toolbar, with a green badge counting the words found (hidden at none) (#91). It opens the found-words list, a dialog ("Rasti žodžiai") with the required words found, each with its definition, and the extra words found (with their definitions where the puzzle has them, #90), in two groups, most recent first; before the first find it says "Dar neradote nė vieno žodžio.". It shows only what the player already knows: never an unfound word or its letter count. Opening it neither pauses the timer nor changes the game state or the save. The close button (×), Escape or a click outside closes it, and focus goes back to the button.
 
@@ -144,8 +144,8 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Results screen** (on solve or give up):
 
-- Headline "Išspręsta per 02:04!" (or "Pasidavėte" on give-up) and chips: hints used; in v2, "faster than average".
-- Share button: copies a short text result (puzzle date, time, hints, extras count, link) via the Web Share API, falling back to clipboard.
+- Headline "Išspręsta per 02:04!" (or "Pasidavėte" on give-up) and chips: hints used, plus definition hints used when there were any (#83); in v2, "faster than average".
+- Share button: copies a short text result (puzzle date, time, hints, definition hints when used, extras count, link) via the Web Share API, falling back to clipboard.
 - Stats row: played, current daily streak, solves.
 - "Šios dienos žodžiai" table: each required word (in the order found, last found first), its short definition, and the player's time at which it was found. _(decided)_ That time is the adjusted time (raw elapsed minus the extra-word bonuses earned so far), matching the timer the player saw. Missed words on give-up are shown greyed.
 - "Papildomi žodžiai" list of extras found, _(decided)_ each with its short definition when the puzzle has one (#90).
@@ -176,7 +176,7 @@ Every tile is one letter of the 32-letter Lithuanian alphabet, and letters with 
 - `n % 10` in 2–9 and `n % 100` not in 11–19 → "Liko N žodžiai" (2–9, 22–29)
 - otherwise → "Liko N žodžių" (10–20, 30)
 
-Use the same helper for other counts (hints: patarimas / patarimai / patarimų; seconds; days in a streak).
+Use the same helper for other counts (hints: patarimas / patarimai / patarimų; definition hints: apibrėžimas / apibrėžimai / apibrėžimų; seconds; days in a streak).
 
 **UI text** — all strings live in one `lt.json` file (a future `en.json` should be a drop-in). Dates show as "2026 m. lapkričio 5 d." via `Intl.DateTimeFormat('lt-LT')`.
 
@@ -205,7 +205,7 @@ Candidate sources (check each licence before shipping, and record it in `data/LI
 
 _(decided)_ An agent researches the licences and recommends; the author approves the choice before any list is built.
 
-**Definitions** — each required word gets a short Lithuanian definition (under 80 characters) shown on the results screen. Write them originally: draft with an LLM, then review by hand. Do not copy definitions from published dictionaries.
+**Definitions** — each required word gets a short Lithuanian definition (under 80 characters) shown on the results screen, during play through a definition hint (section 5), and in the found-words list once the word is found. Write them originally: draft with an LLM, then review by hand. Do not copy definitions from published dictionaries.
 
 _(decided)_ Extra words get definitions too (#90), under the same rules and never containing the word. An inflected form may describe its base word ("Dgs. kilm.: …"); where the meaning is unsure, write the most plausible short definition of the base word and flag it for the author rather than invent one. Extra definitions are shown only where found extras are listed (the results screen and the found-words list); hints and definition hints use required words only and never touch them. `npm run definitions -- export --extras` lists extras without a definition, pre-filled from any day that already defines the same word; `apply` fills required words and extras from one file.
 
@@ -262,7 +262,7 @@ One puzzle per calendar day in the player's local time zone; all progress lives 
 - A day with no published puzzle **freezes** the streak: neither extended nor broken. Playing the fallback "latest available" puzzle never counts as a daily solve.
 - Archive solves don't extend the streak. Giving up the daily puzzle breaks it; giving up an archive puzzle doesn't affect it.
 
-**Sharing** — a short plain-text result such as "Žodžių tiltai, 2026-11-05: 02:04, 2 patarimai, 2 papildomi žodžiai" plus the game URL. Never include the words themselves. _(decided)_ A given-up puzzle shares "pasiduota" in place of the time, and the URL is the plain game address, not a `#date` link.
+**Sharing** — a short plain-text result such as "Žodžių tiltai, 2026-11-05: 02:04, 2 patarimai, 2 papildomi žodžiai" plus the game URL. Never include the words themselves. _(decided)_ Definition hints follow the hints when any were used ("…, 2 patarimai, 1 apibrėžimas, …", #83). _(decided)_ A given-up puzzle shares "pasiduota" in place of the time, and the URL is the plain game address, not a `#date` link.
 
 **v2 (optional backend, out of scope for v1)** — an anonymous endpoint (e.g. a Cloudflare Worker or Supabase) that collects per-word find times. It enables the reference's "average time" column and the "faster than average" chip. Keep the client working when the endpoint is unreachable.
 
@@ -303,7 +303,7 @@ Build in five milestones; each ends with passing tests and a playable build, so 
    - Visibility: after finding a word, a shared tile stays while any unfound word uses it; it disappears with the last one.
    - Typing search: on a board where V is not bridged after D, typing R-O-D-V leaves "ROD" selected; diacritic fallback picks Š for typed S only when no plain S continues the path.
    - Plural helper returns žodis for 1 and 21, žodžiai for 2 and 22, žodžių for 10, 11 and 15.
-   - Hint picker: hint 1 reveals one tile, hint 2 two tiles of the same word, max 5 per puzzle (#82).
+   - Hint picker: hint 1 reveals one tile, hint 2 two tiles of the same word; each puzzle gives half its required words, rounded up, of hints and of definition hints (#86).
 2. **Playable board** with 3 hand-made test puzzles: drag, tap and typing all work on a phone and on desktop; messages from section 4; solve leads to the results screen.
 3. **Word lists + generator + editor**: `build-wordlists` produces the lists; `generate` produces 30 valid boards for a seed in under 2 minutes; every generated board passes `validatePuzzle` and the post-checks; the editor can load, edit, playtest and export a board.
 4. **Full game loop**: daily selection, archive calendar, saving and restoring mid-puzzle, stats and streak, settings, tutorial, share, timer with pause and the −10 s extra-word bonus.
@@ -339,3 +339,5 @@ Settled in the grilling session on 2026-11-05:
 | D16 | Help counts follow the puzzle (decided 2026-11-12, #86): hints and definition hints are each half the required words, rounded up (supersedes the counts in D14 and D15); hints reveal a shown definition's word. |
 | D17 | Found-words list (decided 2026-12-12, #91): a toolbar button opens the words found so far, required (with definitions) and extra, most recent first; it never pauses the timer or shows an unfound word.         |
 | D18 | Extra-word definitions (decided 2026-12-12, #90): an optional `extraDefinitions` map in the obfuscated part of the puzzle file; shown wherever found extras are listed; never used by hints or definition hints. |
+| D19 | Definition hints skip a fully revealed hint target (decided 2026-12-12, #96): it is already on the board; another word is shown instead, or none, and then no use is spent.                                      |
+| D20 | Help buttons stay enabled while uses are left (decided 2026-12-12, #95): a press that has to wait uses nothing and says why in the status line (supersedes the disabled hint button in D14).                     |

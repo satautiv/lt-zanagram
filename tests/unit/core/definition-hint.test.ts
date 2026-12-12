@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allUnfoundDefinitionsShown,
   canUseDefinitionHint,
+  definitionHintWait,
   definitionHintsLeft,
   extraDefinition,
   giveUp,
   helpsFor,
+  hintTargetFullyRevealed,
   newGame,
   pickDefinitionWord,
   shownDefinitions,
@@ -83,7 +84,7 @@ describe('definition hint (#83)', () => {
   it('cannot be used once every unfound word’s definition is shown, even with uses left (#95)', () => {
     const p = board();
     let state = submit(p, newGame(p), pathOf(p, 'NAMAS')).state;
-    expect(allUnfoundDefinitionsShown(p, state)).toBe(false);
+    expect(definitionHintWait(p, state)).toBeNull();
     state = useDefinitionHint(p, state);
     const shown = state.definitionsShown[0]!;
     const other = shown === 'NOKE' ? 'SELA' : 'NOKE';
@@ -91,18 +92,18 @@ describe('definition hint (#83)', () => {
     // The one unfound word's definition is on show; a use is left but has nothing to show.
     expect(definitionHintsLeft(p, state)).toBe(1);
     expect(canUseDefinitionHint(p, state)).toBe(false);
-    expect(allUnfoundDefinitionsShown(p, state)).toBe(true);
+    expect(definitionHintWait(p, state)).toBe('allShown');
     expect(useDefinitionHint(p, state)).toBe(state);
     // Once the puzzle is over there is nothing to wait for.
-    expect(allUnfoundDefinitionsShown(p, giveUp(state))).toBe(false);
+    expect(definitionHintWait(p, giveUp(state))).toBeNull();
   });
 
   it('has nothing to explain while it can be used or when no uses are left', () => {
     const p = board();
-    expect(allUnfoundDefinitionsShown(p, newGame(p))).toBe(false);
+    expect(definitionHintWait(p, newGame(p))).toBeNull();
     const none = { ...newGame(p), definitionsShown: ['NOKE', 'SELA'] };
     expect(definitionHintsLeft(p, none)).toBe(0);
-    expect(allUnfoundDefinitionsShown(p, none)).toBe(false);
+    expect(definitionHintWait(p, none)).toBeNull();
   });
 
   it('shows the definition and letter count, never the word, until it is found', () => {
@@ -205,5 +206,59 @@ describe('definition hint and hint work on one word (#86)', () => {
     const next = useDefinitionHint(p, shown);
     expect(next.definitionsShown).toHaveLength(2);
     expect(next.definitionsShown[1]).not.toBe(shown.hintTarget);
+  });
+});
+
+describe('definition hint and a fully revealed hint target (#96)', () => {
+  // NOKE's 4 tiles are all revealed: the player can already see the word on the board.
+  const revealed = (p: Puzzle) => ({ ...newGame(p), hintTarget: 'NOKE', hintRevealed: 4 });
+
+  it('knows when the hint target is fully revealed', () => {
+    const p = board();
+    expect(hintTargetFullyRevealed(p, newGame(p))).toBe(false);
+    expect(hintTargetFullyRevealed(p, { ...revealed(p), hintRevealed: 3 })).toBe(false);
+    expect(hintTargetFullyRevealed(p, revealed(p))).toBe(true);
+  });
+
+  it('shows another unfound word, not the revealed target', () => {
+    for (let d = 1; d <= 10; d++) {
+      const p = board(`2026-12-${String(d).padStart(2, '0')}`);
+      const state = revealed(p);
+      expect(canUseDefinitionHint(p, state)).toBe(true);
+      const word = useDefinitionHint(p, state).definitionsShown[0];
+      expect(['NAMAS', 'SELA']).toContain(word);
+    }
+  });
+
+  it('still shows a half-revealed target first (#86)', () => {
+    for (let d = 1; d <= 10; d++) {
+      const p = board(`2026-12-${String(d).padStart(2, '0')}`);
+      const state = { ...revealed(p), hintRevealed: 2 };
+      expect(pickDefinitionWord(p, state)).toBe('NOKE');
+    }
+  });
+
+  it('spends no use when the revealed target is the only word left to show', () => {
+    const p = board();
+    let state = submit(p, revealed(p), pathOf(p, 'NAMAS')).state;
+    state = submit(p, state, pathOf(p, 'SELA')).state;
+    expect(state.hintTarget).toBe('NOKE');
+    expect(pickDefinitionWord(p, state)).toBeNull();
+    expect(canUseDefinitionHint(p, state)).toBe(false);
+    expect(useDefinitionHint(p, state)).toBe(state);
+    expect(definitionHintsLeft(p, state)).toBe(2);
+    // The press waits for the revealed word to be found (#95).
+    expect(definitionHintWait(p, state)).toBe('findRevealed');
+  });
+
+  it('waits for the revealed word, not "all shown", while its definition is not on show (#95)', () => {
+    const p = board();
+    let state = submit(p, revealed(p), pathOf(p, 'NAMAS')).state;
+    state = useDefinitionHint(p, state);
+    expect(state.definitionsShown).toEqual(['SELA']);
+    expect(definitionHintWait(p, state)).toBe('findRevealed');
+    const allShown = { ...state, definitionsShown: ['NOKE'] };
+    expect(definitionHintWait(p, { ...allShown, definitionsShown: ['NOKE', 'SELA'] })).toBeNull(); // none left
+    expect(definitionHintWait(p, submit(p, allShown, pathOf(p, 'SELA')).state)).toBe('allShown');
   });
 });

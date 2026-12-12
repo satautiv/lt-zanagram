@@ -1,5 +1,5 @@
 import {
-  allUnfoundDefinitionsShown,
+  definitionHintWait,
   definitionHintsLeft,
   foundCount,
   hintTargetRevealed,
@@ -145,8 +145,9 @@ export class Toolbar {
     this.hintButton.setAttribute('aria-label', `${t('toolbar.hint')}. ${note}`);
 
     const definitions = definitionHintsLeft(puzzle, state);
-    const definitionNote = allUnfoundDefinitionsShown(puzzle, state)
-      ? t('toolbar.definitionsAllShown')
+    const wait = definitionHintWait(puzzle, state);
+    const definitionNote = wait
+      ? t(wait === 'allShown' ? 'toolbar.definitionsAllShown' : 'toolbar.hintFindFirst')
       : t('toolbar.definitionsLeft', { n: definitions });
     this.definitionBadge.textContent = String(definitions);
     this.definitionButton.disabled = state.status !== 'playing' || definitions === 0;
