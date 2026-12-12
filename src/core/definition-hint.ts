@@ -37,6 +37,24 @@ export function canUseDefinitionHint(puzzle: Puzzle, state: GameState): boolean 
   );
 }
 
+/**
+ * Why a definition hint has to wait though uses are left and the puzzle is being played (#95):
+ * every unfound word's definition is on show (`allShown`), or the only word left to show is the
+ * fully revealed hint target (`findRevealed`, #96). Null when it can be used, or there is nothing
+ * to wait for.
+ */
+export function definitionHintWait(
+  puzzle: Puzzle,
+  state: GameState,
+): 'allShown' | 'findRevealed' | null {
+  if (state.status !== 'playing' || definitionHintsLeft(puzzle, state) === 0) return null;
+  if (canUseDefinitionHint(puzzle, state)) return null;
+  const allShown = unfoundWords(puzzle, state).every((w) =>
+    state.definitionsShown.includes(w.word),
+  );
+  return allShown ? 'allShown' : 'findRevealed';
+}
+
 /** Uses one definition hint; returns the same state when none can be used. */
 export function useDefinitionHint(puzzle: Puzzle, state: GameState): GameState {
   if (!canUseDefinitionHint(puzzle, state)) return state;

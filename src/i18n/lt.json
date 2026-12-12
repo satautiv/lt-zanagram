@@ -71,6 +71,7 @@
     "few": "Liko {n} apibrėžimai",
     "many": "Liko {n} apibrėžimų"
   },
+  "toolbar.definitionsAllShown": "Visų nerastų žodžių apibrėžimai jau parodyti",
   "definitionHint.title": "Nerastų žodžių apibrėžimai",
   "definitionHint.label": "Apibrėžimas ({letters}):",
   "toolbar.foundWords": "Rasti žodžiai",
