@@ -68,7 +68,7 @@ _(decided)_ `extraDefinitions` (#90) is optional: a map from an extra word to it
 - Coverage: the union of all required paths uses every tile and every bridge. No orphan bridges, no orphan tiles.
 - Every required word is in the required-word list; no duplicate words.
 
-**Runtime state:** `found: Set<word>` (required words found), `extras: string[]`, `hintsUsed`, `hintTarget`, `elapsedMs`, `status: playing | solved | gaveUp`.
+**Runtime state:** `found: Set<word>` (required words found), `extras: string[]`, `hintsUsed`, `hintTarget`, `hintRevealed` (tiles of the hint target revealed), `definitionsShown` (words whose definitions definition hints have shown, in order; its length is the uses, #83), `elapsedMs`, `status: playing | solved | gaveUp`.
 
 - Visible tiles = every tile on the path of at least one unfound required word. Visible bridges = every bridge that is a consecutive pair in at least one unfound required path.
 - Recompute visibility after each find; animate tiles and bridges that drop out (fade + shrink, about 300 ms).
@@ -124,7 +124,7 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Game screen, top to bottom**
 
-- Toolbar: menu (☰) left; optional timer next to it; right side: Found words _(decided, #91)_, Rotate, Hint (bulb with a badge showing hints left), Definition hint, and a reserved slot for "Remove ads".
+- Toolbar: menu (☰) left; optional timer next to it; right side: Found words _(decided, #91)_, Rotate, Hint (bulb with a badge showing hints left), Definition hint (book with a badge showing uses left, #83), and a reserved slot for "Remove ads".
 - Status line: "Liko 14 žodžių", the current word while building, or a feedback message.
 - The board.
 
@@ -144,8 +144,8 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Results screen** (on solve or give up):
 
-- Headline "Išspręsta per 02:04!" (or "Pasidavėte" on give-up) and chips: hints used; in v2, "faster than average".
-- Share button: copies a short text result (puzzle date, time, hints, extras count, link) via the Web Share API, falling back to clipboard.
+- Headline "Išspręsta per 02:04!" (or "Pasidavėte" on give-up) and chips: hints used, plus definition hints used when there were any (#83); in v2, "faster than average".
+- Share button: copies a short text result (puzzle date, time, hints, definition hints when used, extras count, link) via the Web Share API, falling back to clipboard.
 - Stats row: played, current daily streak, solves.
 - "Šios dienos žodžiai" table: each required word (in the order found, last found first), its short definition, and the player's time at which it was found. _(decided)_ That time is the adjusted time (raw elapsed minus the extra-word bonuses earned so far), matching the timer the player saw. Missed words on give-up are shown greyed.
 - "Papildomi žodžiai" list of extras found, _(decided)_ each with its short definition when the puzzle has one (#90).
@@ -176,7 +176,7 @@ Every tile is one letter of the 32-letter Lithuanian alphabet, and letters with 
 - `n % 10` in 2–9 and `n % 100` not in 11–19 → "Liko N žodžiai" (2–9, 22–29)
 - otherwise → "Liko N žodžių" (10–20, 30)
 
-Use the same helper for other counts (hints: patarimas / patarimai / patarimų; seconds; days in a streak).
+Use the same helper for other counts (hints: patarimas / patarimai / patarimų; definition hints: apibrėžimas / apibrėžimai / apibrėžimų; seconds; days in a streak).
 
 **UI text** — all strings live in one `lt.json` file (a future `en.json` should be a drop-in). Dates show as "2026 m. lapkričio 5 d." via `Intl.DateTimeFormat('lt-LT')`.
 
@@ -205,7 +205,7 @@ Candidate sources (check each licence before shipping, and record it in `data/LI
 
 _(decided)_ An agent researches the licences and recommends; the author approves the choice before any list is built.
 
-**Definitions** — each required word gets a short Lithuanian definition (under 80 characters) shown on the results screen. Write them originally: draft with an LLM, then review by hand. Do not copy definitions from published dictionaries.
+**Definitions** — each required word gets a short Lithuanian definition (under 80 characters) shown on the results screen, during play through a definition hint (section 5), and in the found-words list once the word is found. Write them originally: draft with an LLM, then review by hand. Do not copy definitions from published dictionaries.
 
 _(decided)_ Extra words get definitions too (#90), under the same rules and never containing the word. An inflected form may describe its base word ("Dgs. kilm.: …"); where the meaning is unsure, write the most plausible short definition of the base word and flag it for the author rather than invent one. Extra definitions are shown only where found extras are listed (the results screen and the found-words list); hints and definition hints use required words only and never touch them. `npm run definitions -- export --extras` lists extras without a definition, pre-filled from any day that already defines the same word; `apply` fills required words and extras from one file.
 
@@ -262,7 +262,7 @@ One puzzle per calendar day in the player's local time zone; all progress lives 
 - A day with no published puzzle **freezes** the streak: neither extended nor broken. Playing the fallback "latest available" puzzle never counts as a daily solve.
 - Archive solves don't extend the streak. Giving up the daily puzzle breaks it; giving up an archive puzzle doesn't affect it.
 
-**Sharing** — a short plain-text result such as "Žodžių tiltai, 2026-11-05: 02:04, 2 patarimai, 2 papildomi žodžiai" plus the game URL. Never include the words themselves. _(decided)_ A given-up puzzle shares "pasiduota" in place of the time, and the URL is the plain game address, not a `#date` link.
+**Sharing** — a short plain-text result such as "Žodžių tiltai, 2026-11-05: 02:04, 2 patarimai, 2 papildomi žodžiai" plus the game URL. Never include the words themselves. _(decided)_ Definition hints follow the hints when any were used ("…, 2 patarimai, 1 apibrėžimas, …", #83). _(decided)_ A given-up puzzle shares "pasiduota" in place of the time, and the URL is the plain game address, not a `#date` link.
 
 **v2 (optional backend, out of scope for v1)** — an anonymous endpoint (e.g. a Cloudflare Worker or Supabase) that collects per-word find times. It enables the reference's "average time" column and the "faster than average" chip. Keep the client working when the endpoint is unreachable.
 
@@ -303,7 +303,7 @@ Build in five milestones; each ends with passing tests and a playable build, so 
    - Visibility: after finding a word, a shared tile stays while any unfound word uses it; it disappears with the last one.
    - Typing search: on a board where V is not bridged after D, typing R-O-D-V leaves "ROD" selected; diacritic fallback picks Š for typed S only when no plain S continues the path.
    - Plural helper returns žodis for 1 and 21, žodžiai for 2 and 22, žodžių for 10, 11 and 15.
-   - Hint picker: hint 1 reveals one tile, hint 2 two tiles of the same word, max 5 per puzzle (#82).
+   - Hint picker: hint 1 reveals one tile, hint 2 two tiles of the same word; each puzzle gives half its required words, rounded up, of hints and of definition hints (#86).
 2. **Playable board** with 3 hand-made test puzzles: drag, tap and typing all work on a phone and on desktop; messages from section 4; solve leads to the results screen.
 3. **Word lists + generator + editor**: `build-wordlists` produces the lists; `generate` produces 30 valid boards for a seed in under 2 minutes; every generated board passes `validatePuzzle` and the post-checks; the editor can load, edit, playtest and export a board.
 4. **Full game loop**: daily selection, archive calendar, saving and restoring mid-puzzle, stats and streak, settings, tutorial, share, timer with pause and the −10 s extra-word bonus.
