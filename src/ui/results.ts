@@ -1,5 +1,6 @@
 import {
   displayTime,
+  extraDefinition,
   formatClock,
   formatCountdown,
   msUntilNextDay,
@@ -41,8 +42,9 @@ export interface ResultsOptions {
 /**
  * The results screen shown when a puzzle is solved or given up (spec §5): headline with the final
  * time, a hints chip, the share button, the stats row, today's words (last found first, missed
- * ones greyed) with definitions and find times, the extra words found, and finally the archive
- * link with a countdown to the next puzzle.
+ * ones greyed) with definitions and find times, the extra words found with their definitions
+ * (#90; an extra without one shows just the word), and finally the archive link with a countdown
+ * to the next puzzle.
  */
 export function renderResults(
   puzzle: Puzzle,
@@ -84,11 +86,15 @@ export function renderResults(
 
   const extras = node('section', 'results-extras');
   extras.append(node('h3', 'results-heading', t('results.extras')));
-  extras.append(
-    state.extras.length > 0
-      ? node('p', 'extra-list', state.extras.join(', '))
-      : node('p', 'extra-list is-empty', t('results.noExtras')),
-  );
+  if (state.extras.length > 0) {
+    const extraList = node('ul', 'word-list extra-list');
+    for (const word of state.extras) {
+      extraList.append(extraRow(word, extraDefinition(puzzle, word)));
+    }
+    extras.append(extraList);
+  } else {
+    extras.append(node('p', 'extra-list is-empty', t('results.noExtras')));
+  }
 
   root.append(title, chips);
   if (options.shareUrl !== undefined)
@@ -180,5 +186,15 @@ function wordRow(word: string, definition: string, time: string, missed: boolean
   const text = node('div', 'word-text');
   text.append(node('span', 'word', word), node('span', 'definition', definition));
   row.append(text, node('span', 'word-time', time));
+  return row;
+}
+
+/** One found extra word and its definition, when the puzzle has one (#90). */
+function extraRow(word: string, definition: string): HTMLLIElement {
+  const row = node('li', 'extra-row');
+  const text = node('div', 'word-text');
+  text.append(node('span', 'word', word));
+  if (definition) text.append(node('span', 'definition', definition));
+  row.append(text);
   return row;
 }

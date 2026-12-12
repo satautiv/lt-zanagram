@@ -14,9 +14,13 @@ async function typeWord(page: Page, word: string): Promise<void> {
 }
 
 test('solving shows the results screen with the words, last found first', async ({ page }) => {
+  // Serve the plain fixture, which defines only some extras (#90), in place of the published file.
+  await page.route('**/puzzles/2026-11-06.json', (route) => route.fulfill({ json: puzzle }));
   await page.goto('./');
   const extra = puzzle.extras[0]!;
+  const undefinedExtra = puzzle.extras[1]!;
   await typeWord(page, extra);
+  await typeWord(page, undefinedExtra);
   for (const { word } of puzzle.words) await typeWord(page, word);
 
   const results = page.getByRole('region', { name: /Išspręsta per \d\d:\d\d!/ });
@@ -30,7 +34,15 @@ test('solving shows the results screen with the words, last found first', async 
   await expect(rows.first().locator('.definition')).toHaveText(last.definition);
   await expect(rows.first().locator('.word-time')).toHaveText(/^\d\d:\d\d$/);
 
-  await expect(results.locator('.extra-list')).toHaveText(extra);
+  // The fixture defines its first extra but not its second (#90): that one shows just the word.
+  const extraRows = results.locator('.extra-list .extra-row');
+  await expect(extraRows).toHaveCount(2);
+  await expect(extraRows.nth(0).locator('.word')).toHaveText(extra);
+  await expect(extraRows.nth(0).locator('.definition')).toHaveText(
+    puzzle.extraDefinitions![extra]!,
+  );
+  await expect(extraRows.nth(1).locator('.word')).toHaveText(undefinedExtra);
+  await expect(extraRows.nth(1).locator('.definition')).toHaveCount(0);
   await expect(page.locator('.board')).toHaveCount(0);
 });
 

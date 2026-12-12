@@ -80,6 +80,24 @@ describe('editor model', () => {
     expect(puzzle.extras).not.toContain(fixture.words[0]!.word);
   });
 
+  it('keeps the definitions of extras the board still has (#90)', () => {
+    let draft = namasBoard();
+    draft = { ...draft, extraDefinitions: { NAMAS: 'Pastatas.', MANO: 'Ne šios lentos žodis.' } };
+    const { puzzle, traceable } = analyse(draft, { valid: lexicon });
+    expect(puzzle.extraDefinitions).toEqual({ NAMAS: 'Pastatas.' });
+    draft = toggleRequired(draft, 'NAMAS', traceable.get('NAMAS')!);
+    expect(analyse(draft, { valid: lexicon }).puzzle.extraDefinitions).toBeUndefined();
+
+    const loaded = fromPuzzle({ ...fixture, extraDefinitions: { [fixture.extras[0]!]: 'Taip.' } });
+    const lexiconWithExtra = new WordList([
+      ...fixture.words.map((w) => w.word),
+      fixture.extras[0]!,
+    ]);
+    expect(analyse(loaded, { valid: lexiconWithExtra }).puzzle.extraDefinitions).toEqual({
+      [fixture.extras[0]!]: 'Taip.',
+    });
+  });
+
   it('picks a canonical path, and moves to another when an edit breaks it', () => {
     // A second A on tile 5, bridged N–A–M, gives NAMAS two paths.
     let draft = namasBoard();

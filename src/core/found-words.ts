@@ -1,5 +1,5 @@
 import type { GameState } from './game';
-import type { Puzzle } from './puzzle';
+import { extraDefinition, type Puzzle } from './puzzle';
 
 /** One word in the found-words list: the word and, when it has one, its definition. */
 export interface FoundEntry {
@@ -11,7 +11,7 @@ export interface FoundEntry {
 export interface FoundWordsList {
   /** Required words found, most recent first, each with its definition. */
   required: FoundEntry[];
-  /** Extra words found, most recent first. */
+  /** Extra words found, most recent first, each with its definition when it has one (#90). */
   extras: FoundEntry[];
 }
 
@@ -25,7 +25,9 @@ export function foundWordsList(puzzle: Puzzle, state: GameState): FoundWordsList
     required: state.found
       .map(({ word }) => ({ word, definition: definitions.get(word) }))
       .reverse(),
-    extras: state.extras.map((word) => ({ word })).reverse(),
+    extras: state.extras
+      .map((word) => ({ word, definition: extraDefinition(puzzle, word) || undefined }))
+      .reverse(),
   };
 }
 

@@ -148,3 +148,34 @@ describe('hint picker', () => {
     expect(revealedTiles(p, giveUp(hints(p, 1)))).toEqual([]);
   });
 });
+
+describe('hints and extra words (#90)', () => {
+  it('never target an extra word, even one with a definition', () => {
+    for (let d = 1; d <= 20; d++) {
+      const id = `2026-12-${String(d).padStart(2, '0')}`;
+      const p: Puzzle = {
+        ...roomy(8),
+        id,
+        extras: ['MASE', 'KOSE'],
+        extraDefinitions: { MASE: 'Papildomo žodžio apibrėžimas.', KOSE: 'Dar vienas.' },
+      };
+      const required = p.words.map((w) => w.word);
+      let state = newGame(p);
+      while (canUseHint(p, state)) {
+        state = useHint(p, state);
+        expect(required).toContain(state.hintTarget);
+        const target = p.words.find((w) => w.word === state.hintTarget)!;
+        if (state.hintRevealed === target.path.length) state = submit(p, state, target.path).state;
+      }
+    }
+  });
+
+  it('have no target once only extras are left unfound', () => {
+    const p: Puzzle = { ...board(), extras: ['MASE'], extraDefinitions: { MASE: 'Apibrėžimas.' } };
+    let state = newGame(p);
+    for (const { path } of p.words.slice(0, -1)) state = submit(p, state, path).state;
+    expect(pickHintTarget(p, state)).toBe(p.words.at(-1)!.word);
+    state = submit(p, state, p.words.at(-1)!.path).state;
+    expect(pickHintTarget(p, state)).toBeNull();
+  });
+});

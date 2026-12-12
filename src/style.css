@@ -360,12 +360,14 @@ body {
   opacity: 0.45;
 }
 
-.extra-list {
-  margin: 0;
-  line-height: 1.5;
+.extra-row {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tile);
 }
 
 .extra-list.is-empty {
+  margin: 0;
+  line-height: 1.5;
   color: var(--muted);
 }
 

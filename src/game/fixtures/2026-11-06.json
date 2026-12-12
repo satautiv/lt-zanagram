@@ -169,6 +169,9 @@
     "VINGĖ",
     "VIRT"
   ],
+  "extraDefinitions": {
+    "EIGA": "Kaip kas vyksta, plėtojasi."
+  },
   "difficulty": 1,
   "author": "Vytautas",
   "version": 1

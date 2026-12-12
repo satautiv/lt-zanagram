@@ -56,6 +56,17 @@ describe('found-words list (#91)', () => {
     expect(foundCount(state)).toBe(3);
   });
 
+  it("shows a found extra word's definition when the puzzle has one (#90)", () => {
+    const p: Puzzle = {
+      ...board(),
+      extraDefinitions: { LESA: 'Bandomasis papildomo apibrėžimas.' },
+    };
+    const state = submit(p, newGame(p), [8, 7, 4, 5]).state; // LESA
+    expect(foundWordsList(p, state).extras).toEqual([
+      { word: 'LESA', definition: 'Bandomasis papildomo apibrėžimas.' },
+    ]);
+  });
+
   it('never shows an unfound word, even one a hint or definition hint is on', () => {
     const p = board();
     let state = submit(p, newGame(p), [0, 3, 6, 7]).state; // NOKE

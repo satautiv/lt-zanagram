@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canUseDefinitionHint,
   definitionHintsLeft,
+  extraDefinition,
   giveUp,
   helpsFor,
   newGame,
@@ -97,6 +98,46 @@ describe('definition hint (#83)', () => {
     expect(canUseDefinitionHint(p, over)).toBe(false);
     expect(useDefinitionHint(p, over)).toBe(over);
     expect(shownDefinitions(p, over)).toEqual([]);
+  });
+});
+
+describe('extra-word definitions (#90)', () => {
+  // MASE (2 5 4 7) traces on the board; its definition must never reach a helper.
+  const withExtras = (id?: string): Puzzle => ({
+    ...board(id),
+    extras: ['MASE', 'KOSE'],
+    extraDefinitions: { MASE: 'Papildomo žodžio apibrėžimas.', KOSE: 'Dar vienas.' },
+  });
+
+  it('are looked up by word; an extra without one has none', () => {
+    const p = withExtras();
+    expect(extraDefinition(p, 'MASE')).toBe('Papildomo žodžio apibrėžimas.');
+    expect(extraDefinition({ ...p, extraDefinitions: { MASE: 'X.' } }, 'KOSE')).toBe('');
+    expect(extraDefinition(board(), 'MASE')).toBe('');
+    expect(extraDefinition(p, 'NAMAS')).toBe(''); // required words keep their own definition
+  });
+
+  it('are never shown by a definition hint, whatever the seed', () => {
+    for (let d = 1; d <= 20; d++) {
+      const p = withExtras(`2026-12-${String(d).padStart(2, '0')}`);
+      let state = submit(p, newGame(p), [2, 5, 4, 7]).state; // MASE, found as an extra
+      expect(state.extras).toEqual(['MASE']);
+      while (canUseDefinitionHint(p, state)) state = useDefinitionHint(p, state);
+      for (const word of state.definitionsShown) expect(['NAMAS', 'NOKE', 'SELA']).toContain(word);
+      for (const { definition } of shownDefinitions(p, state)) {
+        expect(Object.values(DEFINITIONS)).toContain(definition);
+      }
+    }
+  });
+
+  it('leave nothing to show once the required words are found or shown', () => {
+    const p = withExtras();
+    let state = submit(p, newGame(p), pathOf(p, 'NAMAS')).state;
+    state = submit(p, state, pathOf(p, 'NOKE')).state;
+    state = useDefinitionHint(p, state);
+    expect(state.definitionsShown).toEqual(['SELA']);
+    expect(canUseDefinitionHint(p, state)).toBe(false); // unfound extras don't count
+    expect(pickDefinitionWord(p, state)).toBeNull();
   });
 });
 

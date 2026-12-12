@@ -1,13 +1,15 @@
-// Drafting definitions for required words (spec §7 Definitions).
-//   npm run definitions -- export [--from YYYY-MM-DD] [--out data/reports/definitions.tsv]
-//     Lists every required word still without a definition, one `WORD<TAB>` line each; a word
-//     already defined on another day comes pre-filled.
+// Drafting definitions for required words and extra words (spec §7 Definitions).
+//   npm run definitions -- export [--extras] [--from YYYY-MM-DD] [--out data/reports/definitions.tsv]
+//     Lists every required word (or, with --extras, every extra word) still without a definition,
+//     one `WORD<TAB>` line each; a word already defined on another day, as either kind, comes
+//     pre-filled.
 //   npm run definitions -- apply <file.tsv> [--overwrite]
-//     Fills definitions in public/puzzles from `WORD<TAB>definition` lines, checking each one.
+//     Fills definitions in public/puzzles from `WORD<TAB>definition` lines, checking each one. A
+//     line fills the word wherever it appears, as a required word or as an extra word.
 // The TSV names answers, so keep it in data/reports/ (gitignored).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { toLower, type Puzzle } from '../src/core';
+import { extraDefinition, toLower, type Puzzle } from '../src/core';
 import { readPuzzles, writeIndex, writePuzzle } from './puzzle-files';
 
 const DIR = 'public/puzzles';
@@ -16,6 +18,7 @@ const DEFINITION_MAX = 80;
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
+    extras: { type: 'boolean', default: false },
     from: { type: 'string', default: '0000-00-00' },
     out: { type: 'string', default: 'data/reports/definitions.tsv' },
     overwrite: { type: 'boolean', default: false },
@@ -31,21 +34,31 @@ function definitionProblem(word: string, definition: string): string | null {
   return null;
 }
 
+/** Extra words of a puzzle that have no definition yet. */
+const undefinedExtras = (p: Puzzle) => p.extras.filter((w) => !extraDefinition(p, w));
+
 const puzzles = readPuzzles(DIR);
 const [command, file] = positionals;
 
 if (command === 'export') {
   const known = new Map<string, string>();
-  for (const p of puzzles)
+  for (const p of puzzles) {
+    for (const [word, definition] of Object.entries(p.extraDefinitions ?? {}))
+      if (definition) known.set(word, definition);
     for (const w of p.words) if (w.definition) known.set(w.word, w.definition);
+  }
   const missing = new Set(
     puzzles
       .filter((p) => p.id >= values.from)
-      .flatMap((p) => p.words.filter((w) => !w.definition).map((w) => w.word)),
+      .flatMap((p) =>
+        values.extras
+          ? undefinedExtras(p)
+          : p.words.filter((w) => !w.definition).map((w) => w.word),
+      ),
   );
   const lines = [...missing].sort().map((w) => `${w}\t${known.get(w) ?? ''}`);
   writeFileSync(values.out, lines.join('\n') + '\n');
-  console.log(`${lines.length} words to define → ${values.out}`);
+  console.log(`${lines.length} ${values.extras ? 'extra ' : ''}words to define → ${values.out}`);
 } else if (command === 'apply' && file) {
   const definitions = new Map<string, string>();
   const problems: string[] = [];
@@ -74,6 +87,18 @@ if (command === 'export') {
         filled++;
       }
     }
+    // Extra-word definitions follow the extras' order (#90).
+    const extraDefinitions: Record<string, string> = {};
+    for (const word of puzzle.extras) {
+      const old = extraDefinition(puzzle, word);
+      const definition = old && !values.overwrite ? old : (definitions.get(word) ?? old);
+      if (definition) extraDefinitions[word] = definition;
+      if (definition !== old) {
+        touched = true;
+        filled++;
+      }
+    }
+    if (Object.keys(extraDefinitions).length > 0) puzzle.extraDefinitions = extraDefinitions;
     if (touched) changed.push(puzzle);
   }
   for (const puzzle of changed) writePuzzle(DIR, puzzle);
@@ -81,8 +106,10 @@ if (command === 'export') {
   console.log(`${filled} definitions written to ${changed.length} puzzles`);
   for (const p of problems) console.log(`  rejected  ${p}`);
   if (missing.size) console.log(`  still missing (${missing.size}): ${[...missing].join(', ')}`);
+  const extrasLeft = new Set(puzzles.flatMap(undefinedExtras)).size;
+  if (extrasLeft) console.log(`  ${extrasLeft} extra words still without one (export --extras)`);
   process.exit(problems.length || missing.size ? 2 : 0);
 } else {
-  console.error('Usage: npm run definitions -- export | apply <file.tsv> [--overwrite]');
+  console.error('Usage: npm run definitions -- export [--extras] | apply <file.tsv> [--overwrite]');
   process.exit(1);
 }

@@ -2,7 +2,7 @@ import type { Puzzle, PuzzleWord } from './puzzle';
 
 /**
  * Puzzle files are committed and served obfuscated (ADR-0001, spec §9): the board stays readable,
- * but words, paths, definitions and extras live in `secret`, XORed with a key derived from the
+ * but words, paths, definitions, extras and their definitions live in `secret`, XORed with a key derived from the
  * date and base64-encoded. This only stops casual spoilers; it is not security.
  */
 export interface EncodedPuzzle {
@@ -19,6 +19,8 @@ export interface EncodedPuzzle {
 interface Secret {
   words: PuzzleWord[];
   extras: string[];
+  /** Absent in files written before #90. */
+  extraDefinitions?: Record<string, string>;
 }
 
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -96,15 +98,17 @@ function xor(bytes: number[], id: string): number[] {
 }
 
 export function encodePuzzle(puzzle: Puzzle): EncodedPuzzle {
-  const { words, extras, ...board } = puzzle;
-  const secret: Secret = { words, extras };
+  const { words, extras, extraDefinitions, ...board } = puzzle;
+  const secret: Secret = { words, extras, ...(extraDefinitions && { extraDefinitions }) };
   return { ...board, secret: toBase64(xor(utf8Encode(JSON.stringify(secret)), puzzle.id)) };
 }
 
 export function decodePuzzle(encoded: EncodedPuzzle): Puzzle {
   const { secret, ...board } = encoded;
-  const { words, extras } = JSON.parse(utf8Decode(xor(fromBase64(secret), encoded.id))) as Secret;
-  return { ...board, words, extras };
+  const { words, extras, extraDefinitions } = JSON.parse(
+    utf8Decode(xor(fromBase64(secret), encoded.id)),
+  ) as Secret;
+  return { ...board, words, extras, ...(extraDefinitions && { extraDefinitions }) };
 }
 
 export function isEncodedPuzzle(value: unknown): value is EncodedPuzzle {
