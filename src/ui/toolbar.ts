@@ -1,6 +1,5 @@
 import {
-  canUseDefinitionHint,
-  canUseHint,
+  allUnfoundDefinitionsShown,
   definitionHintsLeft,
   foundCount,
   hintTargetRevealed,
@@ -136,7 +135,8 @@ export class Toolbar {
 
     const left = hintsLeft(puzzle, state);
     this.badge.textContent = String(left);
-    this.hintButton.disabled = !canUseHint(puzzle, state);
+    // Enabled while hints are left, even if a press has to wait: the status line says why (#95).
+    this.hintButton.disabled = state.status !== 'playing' || left === 0;
     // A fully revealed target waits to be found; say so instead of looking broken.
     const note = hintTargetRevealed(puzzle, state)
       ? t('toolbar.hintFindFirst')
@@ -145,9 +145,11 @@ export class Toolbar {
     this.hintButton.setAttribute('aria-label', `${t('toolbar.hint')}. ${note}`);
 
     const definitions = definitionHintsLeft(puzzle, state);
-    const definitionNote = t('toolbar.definitionsLeft', { n: definitions });
+    const definitionNote = allUnfoundDefinitionsShown(puzzle, state)
+      ? t('toolbar.definitionsAllShown')
+      : t('toolbar.definitionsLeft', { n: definitions });
     this.definitionBadge.textContent = String(definitions);
-    this.definitionButton.disabled = !canUseDefinitionHint(puzzle, state);
+    this.definitionButton.disabled = state.status !== 'playing' || definitions === 0;
     this.definitionButton.title = definitionNote;
     this.definitionButton.setAttribute(
       'aria-label',

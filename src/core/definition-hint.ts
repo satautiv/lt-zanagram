@@ -36,6 +36,18 @@ export function canUseDefinitionHint(puzzle: Puzzle, state: GameState): boolean 
   );
 }
 
+/**
+ * Uses are left and the puzzle is being played, but every unfound word's definition is already on
+ * show: the next use waits until a word is found (#95).
+ */
+export function allUnfoundDefinitionsShown(puzzle: Puzzle, state: GameState): boolean {
+  return (
+    state.status === 'playing' &&
+    definitionHintsLeft(puzzle, state) > 0 &&
+    !canUseDefinitionHint(puzzle, state)
+  );
+}
+
 /** Uses one definition hint; returns the same state when none can be used. */
 export function useDefinitionHint(puzzle: Puzzle, state: GameState): GameState {
   if (!canUseDefinitionHint(puzzle, state)) return state;

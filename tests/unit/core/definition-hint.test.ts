@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allUnfoundDefinitionsShown,
   canUseDefinitionHint,
   definitionHintsLeft,
   extraDefinition,
@@ -77,6 +78,31 @@ describe('definition hint (#83)', () => {
     // Only shown or found words remain: nothing left to show.
     expect(canUseDefinitionHint(p, state)).toBe(false);
     expect(definitionHintsLeft(p, state)).toBe(1);
+  });
+
+  it('cannot be used once every unfound word’s definition is shown, even with uses left (#95)', () => {
+    const p = board();
+    let state = submit(p, newGame(p), pathOf(p, 'NAMAS')).state;
+    expect(allUnfoundDefinitionsShown(p, state)).toBe(false);
+    state = useDefinitionHint(p, state);
+    const shown = state.definitionsShown[0]!;
+    const other = shown === 'NOKE' ? 'SELA' : 'NOKE';
+    state = submit(p, state, pathOf(p, other)).state;
+    // The one unfound word's definition is on show; a use is left but has nothing to show.
+    expect(definitionHintsLeft(p, state)).toBe(1);
+    expect(canUseDefinitionHint(p, state)).toBe(false);
+    expect(allUnfoundDefinitionsShown(p, state)).toBe(true);
+    expect(useDefinitionHint(p, state)).toBe(state);
+    // Once the puzzle is over there is nothing to wait for.
+    expect(allUnfoundDefinitionsShown(p, giveUp(state))).toBe(false);
+  });
+
+  it('has nothing to explain while it can be used or when no uses are left', () => {
+    const p = board();
+    expect(allUnfoundDefinitionsShown(p, newGame(p))).toBe(false);
+    const none = { ...newGame(p), definitionsShown: ['NOKE', 'SELA'] };
+    expect(definitionHintsLeft(p, none)).toBe(0);
+    expect(allUnfoundDefinitionsShown(p, none)).toBe(false);
   });
 
   it('shows the definition and letter count, never the word, until it is found', () => {

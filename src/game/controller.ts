@@ -1,6 +1,8 @@
 import {
+  allUnfoundDefinitionsShown,
   bridgeKey,
   giveUp,
+  hintTargetRevealed,
   newGame,
   revealedTiles,
   rotate,
@@ -143,22 +145,33 @@ export class GameController {
     this.options.onChange?.(this.state, null);
   }
 
-  /** Uses one hint, if any are left (spec §5 Hint). */
+  /** Uses one hint, if any are left (spec §5 Hint); says why when it has to wait (#95). */
   hint(): void {
     if (!this.playing) return;
     const next = useHint(this.puzzle, this.state);
-    if (next === this.state) return;
+    if (next === this.state) {
+      if (hintTargetRevealed(this.puzzle, this.state))
+        this.status.flash(t('toolbar.hintFindFirst'), 'warn');
+      return;
+    }
     this.endFound();
     this.state = next;
     this.render();
     this.options.onChange?.(this.state, null);
   }
 
-  /** Shows one more unfound word's definition, if any uses are left (spec §5 Definition hint). */
+  /**
+   * Shows one more unfound word's definition, if any uses are left (spec §5 Definition hint); says
+   * why when every unfound word's definition is already on show (#95).
+   */
   definitionHint(): void {
     if (!this.playing) return;
     const next = useDefinitionHint(this.puzzle, this.state);
-    if (next === this.state) return;
+    if (next === this.state) {
+      if (allUnfoundDefinitionsShown(this.puzzle, this.state))
+        this.status.flash(t('toolbar.definitionsAllShown'), 'warn');
+      return;
+    }
     this.endFound();
     this.state = next;
     this.render();

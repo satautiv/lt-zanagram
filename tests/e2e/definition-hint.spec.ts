@@ -76,3 +76,30 @@ test('after a definition hint, hints reveal that word’s letters (#86)', async 
   await expect(hinted).toHaveCount(2);
   expect((await hintedTiles()).sort()).toEqual(word.path.slice(0, 2).sort());
 });
+
+test('says why a press does nothing once every unfound word’s definition is shown (#95)', async ({
+  page,
+}) => {
+  await page.goto('./');
+  await page.locator('.board').waitFor(); // the puzzle loads asynchronously
+  // 9 words, 5 uses: find 5, show the other 4, and one use is left with nothing to show.
+  for (const { word } of puzzle.words.slice(0, 5)) await typeWord(page, word);
+  for (let i = 0; i < 4; i++) await button(page).click();
+  await expect(page.getByRole('status')).toHaveText('Liko 4 žodžiai');
+  await expect(cards(page)).toHaveCount(4);
+  await expect(button(page).locator('.badge')).toHaveText('1');
+  await expect(button(page)).toBeEnabled();
+
+  await button(page).click();
+  await expect(page.getByRole('status')).toHaveText('Visų nerastų žodžių apibrėžimai jau parodyti');
+  await expect(button(page).locator('.badge')).toHaveText('1');
+  await expect(cards(page)).toHaveCount(4);
+});
+
+test('the definition button is disabled with no uses left', async ({ page }) => {
+  await page.goto('./');
+  for (let i = 0; i < 5; i++) await button(page).click();
+  await expect(cards(page)).toHaveCount(5);
+  await expect(button(page).locator('.badge')).toHaveText('0');
+  await expect(button(page)).toBeDisabled();
+});

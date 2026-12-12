@@ -38,6 +38,36 @@ test('hints reveal the tiles of one word in order, half as many as words', async
   await expect(hintButton(page)).toBeDisabled();
 });
 
+test.describe('a fully revealed hint target (#82, #95)', () => {
+  // The 2026-11-08 fixture has one 4-letter word, AKIS: the first hint target.
+  test.use({ today: '2026-11-08' });
+
+  test('keeps the hint button enabled and says why a press does nothing', async ({ page }) => {
+    await page.goto('./');
+    for (let i = 0; i < 4; i++) await hintButton(page).click();
+    await expect(hinted(page)).toHaveCount(4);
+    await expect(hintButton(page).locator('.badge')).toHaveText('1');
+    await expect(hintButton(page)).toBeEnabled();
+
+    await hintButton(page).click();
+    await expect(page.getByRole('status')).toHaveText('Pirmiausia raskite atskleistą žodį');
+    await expect(hintButton(page).locator('.badge')).toHaveText('1');
+    await expect(hinted(page)).toHaveCount(4);
+
+    // Finding the word frees the last hint for a new target.
+    for (const key of ['a', 'k', 'i', 's', 'Enter']) {
+      await page.evaluate(
+        (k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k })),
+        key,
+      );
+    }
+    await hintButton(page).click();
+    await expect(hinted(page)).toHaveCount(1);
+    await expect(hintButton(page).locator('.badge')).toHaveText('0');
+    await expect(hintButton(page)).toBeDisabled();
+  });
+});
+
 test('rotating turns the board but keeps letters upright and input working', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Pasukti lentą' }).click();
