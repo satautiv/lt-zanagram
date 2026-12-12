@@ -47,7 +47,7 @@ A path the player commits, before it has been judged as a required word, an extr
 _Avoid_: Guess, attempt, answer
 
 **Definition**:
-A short original Lithuanian explanation of a required word, shown after the puzzle ends, or during play through a definition hint.
+A short original Lithuanian explanation of a required word, shown after the puzzle ends, during play through a definition hint, and in the found-words list once the word is found.
 _Avoid_: Clue, meaning, description
 
 ## Play
@@ -63,6 +63,10 @@ _Avoid_: Hint word
 **Definition hint**:
 One look at the definition (and letter count) of an unfound required word, without the word; a player gets as many per puzzle as hints.
 _Avoid_: Clue, definition help
+
+**Found-words list**:
+The dialog, opened from the toolbar during play, that lists the required words found (with their definitions) and the extra words found, most recent first; it never shows an unfound word.
+_Avoid_: Word log, history, word bank
 
 **Solved**:
 The state of a puzzle once every required word has been found.

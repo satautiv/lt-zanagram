@@ -35,6 +35,7 @@ import { renderResults } from './ui/results';
 import { SettingsPanel } from './ui/settings-panel';
 import { Toolbar } from './ui/toolbar';
 import { DefinitionCards } from './ui/definition-cards';
+import { FoundWordsDialog } from './ui/found-words';
 import { Tutorial } from './ui/tutorial';
 import { t } from './i18n';
 import { registerServiceWorker } from './pwa';
@@ -87,6 +88,8 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
   const status = new StatusLine();
   const board = new BoardView(puzzle);
   const definitionCards = new DefinitionCards();
+  // Opening the found-words list doesn't pause the timer or change the game (#91).
+  const foundWords = new FoundWordsDialog();
   const play = document.createElement('div');
   play.className = 'play';
 
@@ -132,6 +135,7 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
     onHint: () => game.hint(),
     onDefinitionHint: () => game.definitionHint(),
     onRotate: () => game.rotate(),
+    onFoundWords: () => foundWords.open(),
     onRemoveAds: ads.enabled ? () => ads.removeAds() : undefined,
   });
 
@@ -147,6 +151,7 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
       todayUrl: location.pathname,
       onArchive: () => archive.open(),
     });
+    foundWords.close();
     play.replaceChildren(results);
     toolbar.element.remove();
     // The results-screen interstitial hook; `Ads` refuses it unless the puzzle is finished.
@@ -164,6 +169,7 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
         save();
         toolbar.update(puzzle, state);
         definitionCards.update(puzzle, state);
+        foundWords.update(puzzle, state);
         if (result?.kind === 'extra' && !settings.extraDialogSeen) {
           changeSettings({ extraDialogSeen: true });
           timer.pause('help');
@@ -208,6 +214,7 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
 
   toolbar.update(puzzle, game.state);
   definitionCards.update(puzzle, game.state);
+  foundWords.update(puzzle, game.state);
   toolbar.setTimerVisible(settings.showTimer);
   play.append(status.element, board.svg, definitionCards.element);
   // Banner slot below the board, never over it (spec §10); null while ads are off.
@@ -220,6 +227,7 @@ function startGame(puzzle: Puzzle, published: readonly string[]): void {
     archive.element,
     howTo.element,
     extraInfo.element,
+    foundWords.element,
   );
 
   // A finished puzzle reopens straight to its results (decision D7).
