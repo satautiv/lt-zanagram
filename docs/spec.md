@@ -121,13 +121,15 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Game screen, top to bottom**
 
-- Toolbar: menu (☰) left; optional timer next to it; right side: Rotate, Hint (bulb with a badge showing hints left), and a reserved slot for "Remove ads".
+- Toolbar: menu (☰) left; optional timer next to it; right side: Found words _(decided, #91)_, Rotate, Hint (bulb with a badge showing hints left), Definition hint, and a reserved slot for "Remove ads".
 - Status line: "Liko 14 žodžių", the current word while building, or a feedback message.
 - The board.
 
 **Hint** — _(decided)_ half the required words per puzzle, rounded up (#86). The first hint picks a target: a word whose definition is on show (the earliest shown, #86), otherwise the unfound required word with the shortest path whose tiles are all still visible (ties: random, seeded by puzzle id). Each hint reveals one more tile of that word, in order, with a soft amber fill (hint 1 shows the first letter, hint 2 the first two). The target stays until it is found; then the next hint picks a new target. A 4-letter target can be fully revealed by four hints; the hint button then stays disabled ("Pirmiausia raskite atskleistą žodį") until that word is found. Count hints used for the results screen.
 
 **Definition hint** — _(decided)_ as many per puzzle as hints (#83, #86), a book button with a badge of uses left, next to Hint. Each use shows, in a card under the board, the definition and letter count of an unfound required word, never the word ("Apibrėžimas (7 raidės): …"). The word is one not shown yet: the hint target if there is one, so a definition never pulls hints away from a half-revealed word; otherwise chosen with a seed of the puzzle id and the uses so far, so every player sees the same. While its word is unfound, the next hint target is that word (see **Hint**), so both helps work on one word. A card goes when its word is found; the use is not given back. No time penalty. The results screen and the share text count the uses when there were any.
+
+**Found words** — _(decided)_ a ticked-list button, first on the right of the toolbar, with a green badge counting the words found (hidden at none) (#91). It opens the found-words list, a dialog ("Rasti žodžiai") with the required words found, each with its definition, and the extra words found, in two groups, most recent first; before the first find it says "Dar neradote nė vieno žodžio.". It shows only what the player already knows: never an unfound word or its letter count. Opening it neither pauses the timer nor changes the game state or the save. The close button (×), Escape or a click outside closes it, and focus goes back to the button.
 
 **Rotate** — rotates the board 90° clockwise with a short animation. It is purely visual: logic indices stay the same, letters stay upright. Remember the rotation per puzzle.
 
@@ -330,3 +332,4 @@ Settled in the grilling session on 2026-11-05:
 | D14 | Hints per puzzle raised from 3 to 5 (decided 2026-11-12, #82); a fully revealed target disables the hint button until it is found.                                                                               |
 | D15 | Definition hint (decided 2026-11-12, #83): two per puzzle; shows an unfound word's definition and letter count, never the word; counted on results and share when used.                                          |
 | D16 | Help counts follow the puzzle (decided 2026-11-12, #86): hints and definition hints are each half the required words, rounded up (supersedes the counts in D14 and D15); hints reveal a shown definition's word. |
+| D17 | Found-words list (decided 2026-12-12, #91): a toolbar button opens the words found so far, required (with definitions) and extra, most recent first; it never pauses the timer or shows an unfound word.         |

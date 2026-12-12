@@ -73,6 +73,17 @@
   },
   "definitionHint.title": "Nerastų žodžių apibrėžimai",
   "definitionHint.label": "Apibrėžimas ({letters}):",
+  "toolbar.foundWords": "Rasti žodžiai",
+  "toolbar.foundCount": {
+    "one": "Rastas {n} žodis",
+    "few": "Rasti {n} žodžiai",
+    "many": "Rasta {n} žodžių"
+  },
+  "foundWords.title": "Rasti žodžiai",
+  "foundWords.required": "Galvosūkio žodžiai",
+  "foundWords.extras": "Papildomi žodžiai",
+  "foundWords.empty": "Dar neradote nė vieno žodžio.",
+  "foundWords.close": "Uždaryti",
   "toolbar.rotate": "Pasukti lentą",
   "toolbar.removeAds": "Pašalinti reklamas",
   "menu.open": "Meniu",

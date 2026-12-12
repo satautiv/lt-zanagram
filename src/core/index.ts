@@ -8,6 +8,7 @@ export * from './game';
 export * from './typing';
 export * from './hint';
 export * from './definition-hint';
+export * from './found-words';
 export * from './obfuscate';
 export * from './words';
 export * from './clock';

@@ -2,6 +2,7 @@ import {
   canUseDefinitionHint,
   canUseHint,
   definitionHintsLeft,
+  foundCount,
   hintTargetRevealed,
   hintsLeft,
   type GameState,
@@ -20,11 +21,15 @@ const ICONS = {
   // A clockwise arrow around a square.
   rotate:
     '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+  // A list with ticks.
+  found: '<path d="m4 7 2 2 3-3"/><path d="M12 8h8"/><path d="m4 15 2 2 3-3"/><path d="M12 16h8"/>',
+  // A cross.
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   // A banner crossed out.
   removeAds: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M4 20 20 4"/>',
 };
 
-function iconButton(name: keyof typeof ICONS, label: string): HTMLButtonElement {
+export function iconButton(name: keyof typeof ICONS, label: string): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `icon-button ${name}-button`;
@@ -38,15 +43,17 @@ export interface ToolbarActions {
   onHint: () => void;
   onDefinitionHint: () => void;
   onRotate: () => void;
+  /** Opens the list of words found so far (#91). */
+  onFoundWords: () => void;
   /** Only while the `ads` flag is on; without it the "Remove ads" slot stays hidden. */
   onRemoveAds?: () => void;
 }
 
 /**
  * The toolbar above the status line (spec §5). Left: the menu (☰) and the optional timer. Right:
- * Rotate, Hint (a bulb with a badge of hints left), Definition hint (a book with a badge of uses
- * left, #83) and the reserved "Remove ads" slot, hidden
- * unless ads are on (spec §10).
+ * Found words (a ticked list with a badge of words found, #91), Rotate, Hint (a bulb with a badge
+ * of hints left), Definition hint (a book with a badge of uses left, #83) and the reserved
+ * "Remove ads" slot, hidden unless ads are on (spec §10).
  */
 export class Toolbar {
   readonly element: HTMLElement;
@@ -54,6 +61,8 @@ export class Toolbar {
   private readonly badge: HTMLSpanElement;
   private readonly definitionButton: HTMLButtonElement;
   private readonly definitionBadge: HTMLSpanElement;
+  private readonly foundButton: HTMLButtonElement;
+  private readonly foundBadge: HTMLSpanElement;
   private readonly timer: HTMLSpanElement;
 
   constructor(actions: ToolbarActions) {
@@ -74,6 +83,14 @@ export class Toolbar {
     // Hidden by default ("Rodyti laikmatį" is off).
     this.timer.hidden = true;
     left.append(menu, this.timer);
+
+    this.foundButton = iconButton('found', t('toolbar.foundWords'));
+    this.foundButton.setAttribute('aria-haspopup', 'dialog');
+    this.foundBadge = document.createElement('span');
+    this.foundBadge.className = 'badge is-count';
+    this.foundBadge.setAttribute('aria-hidden', 'true');
+    this.foundButton.append(this.foundBadge);
+    this.foundButton.addEventListener('click', actions.onFoundWords);
 
     const rotate = iconButton('rotate', t('toolbar.rotate'));
     rotate.addEventListener('click', actions.onRotate);
@@ -97,7 +114,7 @@ export class Toolbar {
     removeAds.hidden = onRemoveAds === undefined;
     if (onRemoveAds) removeAds.addEventListener('click', onRemoveAds);
 
-    right.append(rotate, this.hintButton, this.definitionButton, removeAds);
+    right.append(this.foundButton, rotate, this.hintButton, this.definitionButton, removeAds);
     this.element.append(left, right);
   }
 
@@ -110,6 +127,13 @@ export class Toolbar {
   }
 
   update(puzzle: Puzzle, state: GameState): void {
+    const found = foundCount(state);
+    const foundNote = t('toolbar.foundCount', { n: found });
+    this.foundBadge.textContent = String(found);
+    this.foundBadge.hidden = found === 0;
+    this.foundButton.title = foundNote;
+    this.foundButton.setAttribute('aria-label', `${t('toolbar.foundWords')}. ${foundNote}`);
+
     const left = hintsLeft(puzzle, state);
     this.badge.textContent = String(left);
     this.hintButton.disabled = !canUseHint(puzzle, state);
