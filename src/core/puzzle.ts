@@ -30,9 +30,20 @@ export interface Puzzle {
   words: PuzzleWord[];
   /** Every other valid word traceable on the full board. */
   extras: string[];
+  /**
+   * Short definitions of extra words, by word (#90). Only shown where found extras are listed;
+   * helpers never use them. Older files have none, and an extra may be missing: it shows bare.
+   */
+  extraDefinitions?: Record<string, string>;
   difficulty: number;
   author: string;
   version: number;
+}
+
+/** The definition of an extra word, or '' when it has none (spec §3). */
+export function extraDefinition(puzzle: Puzzle, word: string): string {
+  const definitions = puzzle.extraDefinitions;
+  return definitions && Object.hasOwn(definitions, word) ? definitions[word]! : '';
 }
 
 export type ValidationCode =

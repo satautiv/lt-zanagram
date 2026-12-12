@@ -29,6 +29,8 @@ export interface Draft {
   bridges: ReadonlySet<string>;
   /** Required words, in the order they were ticked. */
   required: ReadonlyMap<string, RequiredEntry>;
+  /** Extra-word definitions from the loaded file, kept for the extras the board still has (#90). */
+  extraDefinitions?: Readonly<Record<string, string>>;
 }
 
 export interface Analysis {
@@ -65,6 +67,7 @@ export function fromPuzzle(puzzle: Puzzle): Draft {
     required: new Map(
       puzzle.words.map((w) => [w.word, { path: [...w.path], definition: w.definition }]),
     ),
+    ...(puzzle.extraDefinitions && { extraDefinitions: { ...puzzle.extraDefinitions } }),
   };
 }
 
@@ -153,13 +156,21 @@ export function analyse(draft: Draft, lists: Lists): Analysis {
     path,
     definition,
   }));
+  const extras = [...traceable.keys()].filter((w) => !draft.required.has(w)).sort();
+  const extraDefinitions = Object.fromEntries(
+    extras.flatMap((w) => {
+      const definition = draft.extraDefinitions?.[w];
+      return definition ? [[w, definition] as const] : [];
+    }),
+  );
   const puzzle: Puzzle = {
     id: draft.id,
     size: draft.size,
     letters: draft.letters,
     bridges,
     words,
-    extras: [...traceable.keys()].filter((w) => !draft.required.has(w)).sort(),
+    extras,
+    ...(Object.keys(extraDefinitions).length > 0 && { extraDefinitions }),
     difficulty: 1,
     author: draft.author,
     version: 1,

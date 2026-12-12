@@ -49,6 +49,7 @@ Tiles are indexed row-major, 0–15 (index = row × size + col). `size` is a fie
     { "word": "NAMAS", "path": [0, 1, 2, 7, 11], "definition": "Pastatas, kuriame gyvenama." }
   ],
   "extras": ["...every other valid word traceable on the full board, from the generator"],
+  "extraDefinitions": { "NAMO": "Į savo būstą, atgal pas save." },
   "difficulty": 2,
   "author": "Vytautas",
   "version": 1
@@ -56,6 +57,8 @@ Tiles are indexed row-major, 0–15 (index = row × size + col). `size` is a fie
 ```
 
 (The letters above are placeholders that show the format; real puzzles come from the generator in section 8.)
+
+_(decided)_ `extraDefinitions` (#90) is optional: a map from an extra word to its short definition (section 7). An extra missing from it, or a file without the field, shows just the word. It travels inside the obfuscated part of the file with the words and extras ([ADR-0001](adr/0001-puzzles-obfuscated-at-rest.md)), so committed files never show it in clear.
 
 **Validation rules** for a puzzle (enforced by a `validatePuzzle()` used in tests, the generator and the editor):
 
@@ -129,7 +132,7 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 
 **Definition hint** — _(decided)_ as many per puzzle as hints (#83, #86), a book button with a badge of uses left, next to Hint. Each use shows, in a card under the board, the definition and letter count of an unfound required word, never the word ("Apibrėžimas (7 raidės): …"). The word is one not shown yet: the hint target if there is one, so a definition never pulls hints away from a half-revealed word; otherwise chosen with a seed of the puzzle id and the uses so far, so every player sees the same. While its word is unfound, the next hint target is that word (see **Hint**), so both helps work on one word. A card goes when its word is found; the use is not given back. No time penalty. The results screen and the share text count the uses when there were any.
 
-**Found words** — _(decided)_ a ticked-list button, first on the right of the toolbar, with a green badge counting the words found (hidden at none) (#91). It opens the found-words list, a dialog ("Rasti žodžiai") with the required words found, each with its definition, and the extra words found, in two groups, most recent first; before the first find it says "Dar neradote nė vieno žodžio.". It shows only what the player already knows: never an unfound word or its letter count. Opening it neither pauses the timer nor changes the game state or the save. The close button (×), Escape or a click outside closes it, and focus goes back to the button.
+**Found words** — _(decided)_ a ticked-list button, first on the right of the toolbar, with a green badge counting the words found (hidden at none) (#91). It opens the found-words list, a dialog ("Rasti žodžiai") with the required words found, each with its definition, and the extra words found (with their definitions where the puzzle has them, #90), in two groups, most recent first; before the first find it says "Dar neradote nė vieno žodžio.". It shows only what the player already knows: never an unfound word or its letter count. Opening it neither pauses the timer nor changes the game state or the save. The close button (×), Escape or a click outside closes it, and focus goes back to the button.
 
 **Rotate** — rotates the board 90° clockwise with a short animation. It is purely visual: logic indices stay the same, letters stay upright. Remember the rotation per puzzle.
 
@@ -145,7 +148,7 @@ The whole game is one centred column, max width about 380 px, dark by default, w
 - Share button: copies a short text result (puzzle date, time, hints, extras count, link) via the Web Share API, falling back to clipboard.
 - Stats row: played, current daily streak, solves.
 - "Šios dienos žodžiai" table: each required word (in the order found, last found first), its short definition, and the player's time at which it was found. _(decided)_ That time is the adjusted time (raw elapsed minus the extra-word bonuses earned so far), matching the timer the player saw. Missed words on give-up are shown greyed.
-- "Papildomi žodžiai" list of extras found.
+- "Papildomi žodžiai" list of extras found, _(decided)_ each with its short definition when the puzzle has one (#90).
 - Link to the archive and a "come back tomorrow" countdown to the next puzzle.
 
 **Tutorial** — the first visit opens a 3×3 tutorial board with 2–3 short words and guided steps (drag this path, see it disappear, now type a word). Skippable, never shown again once finished or skipped.
@@ -204,6 +207,8 @@ _(decided)_ An agent researches the licences and recommends; the author approves
 
 **Definitions** — each required word gets a short Lithuanian definition (under 80 characters) shown on the results screen. Write them originally: draft with an LLM, then review by hand. Do not copy definitions from published dictionaries.
 
+_(decided)_ Extra words get definitions too (#90), under the same rules and never containing the word. An inflected form may describe its base word ("Dgs. kilm.: …"); where the meaning is unsure, write the most plausible short definition of the base word and flag it for the author rather than invent one. Extra definitions are shown only where found extras are listed (the results screen and the found-words list); hints and definition hints use required words only and never touch them. `npm run definitions -- export --extras` lists extras without a definition, pre-filled from any day that already defines the same word; `apply` fills required words and extras from one file.
+
 ## 8. Puzzle generator and authoring tool
 
 The reference boards are hand-made; here a generator proposes boards and a small editor lets a human approve and polish them. Both share one core library (`src/core/`) with the game, so validation is identical everywhere.
@@ -225,7 +230,7 @@ The reference boards are hand-made; here a generator proposes boards and a small
 - Grid editor: click a tile and type a letter; click the gap between two tiles to toggle a bridge.
 - Live word panel: every word traceable on the board, with a "required" checkbox per word; hovering a word highlights its path; picking which path is canonical when a word traces more than one way.
 - Live warnings: orphan tiles and bridges outlined in red, word count, bridge count, difficulty.
-- Definition field per required word.
+- Definition field per required word. _(decided)_ The editor keeps the definitions of extras the board still has (#90).
 - Buttons: Generate (runs the generator in the browser with a seed), Playtest (opens the board in the real game UI without saving progress), Export JSON, and a calendar showing which dates already have puzzles.
 
 Target a buffer of at least 60 approved puzzles before launch. _(decided)_ The author is the only reviewer of generated puzzles and definitions; agents generate and draft, the author approves.
@@ -333,3 +338,4 @@ Settled in the grilling session on 2026-11-05:
 | D15 | Definition hint (decided 2026-11-12, #83): two per puzzle; shows an unfound word's definition and letter count, never the word; counted on results and share when used.                                          |
 | D16 | Help counts follow the puzzle (decided 2026-11-12, #86): hints and definition hints are each half the required words, rounded up (supersedes the counts in D14 and D15); hints reveal a shown definition's word. |
 | D17 | Found-words list (decided 2026-12-12, #91): a toolbar button opens the words found so far, required (with definitions) and extra, most recent first; it never pauses the timer or shows an unfound word.         |
+| D18 | Extra-word definitions (decided 2026-12-12, #90): an optional `extraDefinitions` map in the obfuscated part of the puzzle file; shown wherever found extras are listed; never used by hints or definition hints. |

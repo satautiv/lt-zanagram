@@ -20,5 +20,6 @@ npm run wordlists  # rebuild data/required.txt and data/valid.txt from the pinne
 npm run generate -- --from 2026-12-01 --days 30 --seed 42   # propose puzzles (needs wordlists)
 npm run puzzle:show -- 2026-12-01                            # print a decoded puzzle
 npm run definitions -- export   # list required words without definitions (then: apply <file.tsv>)
+npm run definitions -- export --extras   # the same for extra words
 npm run dev        # then open http://localhost:5173/lt-zanagram/editor.html: the puzzle editor (dev only)
 ```

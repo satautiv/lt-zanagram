@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  extraDefinition,
   findWords,
   GENERATOR_LIMITS,
   isEncodedPuzzle,
@@ -45,6 +46,18 @@ describe('published puzzles', () => {
     '%s: every required word has a definition under 80 characters that does not give it away',
     (_, puzzle) => {
       for (const { word, definition } of puzzle.words) {
+        expect(definition, word).not.toBe('');
+        expect([...definition].length, word).toBeLessThan(80);
+        expect(toLower(definition), word).not.toContain(toLower(word));
+      }
+    },
+  );
+
+  it.each(puzzles.map((p) => [p.id, p] as const))(
+    '%s: every extra word has a definition under 80 characters that does not give it away (#90)',
+    (_, puzzle) => {
+      for (const word of puzzle.extras) {
+        const definition = extraDefinition(puzzle, word);
         expect(definition, word).not.toBe('');
         expect([...definition].length, word).toBeLessThan(80);
         expect(toLower(definition), word).not.toContain(toLower(word));

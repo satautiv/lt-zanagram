@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { decodePuzzle, encodePuzzle, readPuzzle, validatePuzzle } from '../../../src/core';
+import {
+  decodePuzzle,
+  encodePuzzle,
+  extraDefinition,
+  readPuzzle,
+  validatePuzzle,
+} from '../../../src/core';
 import { puzzleFrom } from './helpers';
 
 const puzzle = () =>
@@ -21,11 +27,27 @@ describe('puzzle obfuscation', () => {
     expect(decodePuzzle(encodePuzzle(p))).toEqual(p);
   });
 
-  it('hides required words, extras and definitions in the file', () => {
+  it('round-trips extra-word definitions (#90)', () => {
+    const p = { ...puzzle(), extraDefinitions: { MASE: 'Bandomasis apibrėžimas.' } };
+    expect(decodePuzzle(encodePuzzle(p))).toEqual(p);
+  });
+
+  it('reads a file written before extras had definitions: extras show bare', () => {
     const p = puzzle();
+    const decoded = decodePuzzle(encodePuzzle(p));
+    expect(decoded).not.toHaveProperty('extraDefinitions');
+    expect(extraDefinition(decoded, 'MASE')).toBe('');
+    // The secret of an old file has no extraDefinitions key at all.
+    expect(encodePuzzle(p).secret).toBe(
+      encodePuzzle({ ...p, extraDefinitions: undefined } as never).secret,
+    );
+  });
+
+  it('hides required words, extras and definitions in the file', () => {
+    const p = { ...puzzle(), extraDefinitions: { MASE: 'Kitas paslėptas tekstas' } };
     p.words[1]!.definition = 'Slaptas apibrėžimas';
     const file = JSON.stringify(encodePuzzle(p));
-    for (const word of ['NAMAS', 'NOKE', 'SELA', 'MASE', 'ŠAUKŠTAS', 'Slaptas']) {
+    for (const word of ['NAMAS', 'NOKE', 'SELA', 'MASE', 'ŠAUKŠTAS', 'Slaptas', 'paslėptas']) {
       expect(file).not.toContain(word);
     }
     expect(file).not.toContain('"path"');
