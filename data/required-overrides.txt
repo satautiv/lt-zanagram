@@ -211,3 +211,10 @@
 -stipris
 -gėjus
 -daugis
+
+# Found reviewing the February 2027 boards (#102): an interjection-like adverb, a name, a
+# preposition, a participle.
+-priekin
+-erika
+-vietoje
+-lemtas
