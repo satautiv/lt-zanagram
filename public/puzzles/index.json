@@ -330,5 +330,13 @@
   {
     "date": "2027-01-29",
     "difficulty": 5
+  },
+  {
+    "date": "2027-01-30",
+    "difficulty": 4
+  },
+  {
+    "date": "2027-01-31",
+    "difficulty": 2
   }
 ]
